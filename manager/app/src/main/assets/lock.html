@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#050505;color:#f5f5f5;font:16px system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.ic{font-size:44px}
+h1{font-size:22px;margin:6px 0 4px}
+p{color:#999;margin:0 0 8px;min-height:24px}
+.pad{position:relative;width:260px;height:260px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);touch-action:none;user-select:none;margin:16px auto}
+.pad i{place-self:center;width:30px;height:30px;border-radius:50%;border:3px solid #f5f5f5}
+.pad i.on{background:#f5f5f5}
+.pad svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pad polyline{fill:none;stroke:#f5f5f5;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+input{width:100%;max-width:300px;padding:14px;border-radius:12px;border:1.5px solid #444;background:#111;color:#fff;font-size:18px;text-align:center;margin:10px 0;outline:none}
+button{padding:13px 26px;border-radius:12px;border:1.5px solid #f5f5f5;background:#f5f5f5;color:#050505;font-weight:700;font-size:16px;margin:6px}
+button.o{background:transparent;color:#f5f5f5}
+</style>
+</head>
+<body>
+<div class="ic">🔒</div>
+<h1 id="n"></h1>
+<p id="m"></p>
+<div id="a"></div>
+<button class="o" id="home"></button>
+<script>
+const L={
+ en:{lk:"This app is locked",wr:"Wrong, try again",un:"Unlock",bio:"Use biometrics",hm:"Back",pw:"Password",no:"Biometrics unavailable"},
+ ar:{lk:"هذا التطبيق مقفول",wr:"خطأ، حاول مرة ثانية",un:"فتح",bio:"استخدام البصمة",hm:"رجوع",pw:"كلمة السر",no:"البصمة غير متاحة"},
+ ko:{lk:"이 앱은 잠겨 있습니다",wr:"틀렸습니다. 다시 시도하세요",un:"잠금 해제",bio:"생체 인증 사용",hm:"뒤로",pw:"비밀번호",no:"생체 인증을 사용할 수 없습니다"},
+ ru:{lk:"Приложение заблокировано",wr:"Неверно, попробуйте снова",un:"Разблокировать",bio:"Использовать биометрию",hm:"Назад",pw:"Пароль",no:"Биометрия недоступна"}
+};
+let lg="en";try{if(localStorage.lang&&L[localStorage.lang])lg=localStorage.lang}catch(e){}
+const S=L[lg];
+document.documentElement.dir=lg==="ar"?"rtl":"ltr";
+const $=s=>document.querySelector(s);
+let entry={};try{entry=JSON.parse(LockBridge.entry()||"{}")}catch(e){}
+$("#n").textContent=LockBridge.label();
+$("#m").textContent=S.lk;
+$("#home").textContent=S.hm;
+$("#home").onclick=()=>LockBridge.home();
+async function H(s){
+  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const bad=()=>{$("#m").textContent=S.wr;if(navigator.vibrate)navigator.vibrate(120)};
+const A=$("#a");
+
+if(!entry.type){LockBridge.ok()}
+else if(entry.type==="pattern"){
+  A.innerHTML='<div class="pad" id="pd"><svg><polyline points=""/></svg>'+[...Array(9)].map((_,i)=>'<i data-n="'+i+'"></i>').join("")+'</div>';
+  const el=$("#pd"),pl=el.querySelector("polyline");let seq=[],on=false;
+  const pt=i=>{const d=el.children[i+1],r=d.getBoundingClientRect(),o=el.getBoundingClientRect();return[r.left-o.left+r.width/2,r.top-o.top+r.height/2]};
+  const draw=(x,y)=>{const p=seq.map(pt);if(x!=null)p.push([x,y]);pl.setAttribute("points",p.join(" "))};
+  const reset=()=>{seq=[];el.querySelectorAll("i").forEach(i=>i.classList.remove("on"));draw()};
+  const hit=e=>{
+    const d=document.elementFromPoint(e.clientX,e.clientY);
+    if(d&&d.dataset&&d.dataset.n!==undefined&&d.parentNode===el){const n=+d.dataset.n;if(!seq.includes(n)){seq.push(n);d.classList.add("on")}}
+    const o=el.getBoundingClientRect();draw(e.clientX-o.left,e.clientY-o.top);
+  };
+  el.onpointerdown=e=>{reset();on=true;try{el.setPointerCapture(e.pointerId)}catch(x){}hit(e)};
+  el.onpointermove=e=>{if(on)hit(e)};
+  el.onpointerup=async()=>{
+    if(!on)return;on=false;draw();
+    if(await H(seq.join(""))===entry.h)LockBridge.ok();else{bad();setTimeout(reset,400)}
+  };
+}
+else if(entry.type==="pass"){
+  A.innerHTML='<input type="password" id="pw" placeholder="'+S.pw+'"><br><button id="go">'+S.un+'</button>';
+  const go=async()=>{if(await H($("#pw").value)===entry.h)LockBridge.ok();else bad()};
+  $("#go").onclick=go;
+  $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+}
+else{
+  A.innerHTML='<button id="bio">'+S.bio+'</button>';
+  window.__bio=ok=>{if(ok)LockBridge.ok();else $("#m").textContent=S.wr};
+  $("#bio").onclick=()=>LockBridge.biometric();
+  setTimeout(()=>LockBridge.biometric(),300);
+}
+</script>
+</body>
+</html>
