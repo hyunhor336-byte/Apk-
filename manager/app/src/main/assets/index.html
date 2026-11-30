@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AppForge</title>
+<style>
+:root{--bg:255 255 255;--fg:10 10 10;--card:245 245 245;--bd:222 222 222;--mut:110 110 110}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:rgb(var(--bg));color:rgb(var(--fg));font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 16px;background:rgb(var(--bg));border-bottom:1px solid rgb(var(--bd))}
+header h1{margin:0;font-size:20px;flex:1;letter-spacing:.3px}
+.ib{width:44px;height:44px;border-radius:50%;border:1.5px solid rgb(var(--fg));background:transparent;color:rgb(var(--fg));display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden;padding:0}
+.ib svg{width:22px;height:22px;position:absolute;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:560px;margin:0 auto;padding:18px 16px 90px}
+.view{display:none}.view.on{display:block}
+.sub{color:rgb(var(--mut));margin:4px 0 18px}
+.big{display:flex;align-items:center;gap:14px;width:100%;padding:16px;margin:0 0 12px;border:1.5px solid rgb(var(--bd));background:rgb(var(--card));color:inherit;border-radius:18px;font:inherit;font-weight:600;cursor:pointer;text-align:start}
+.big:active{transform:scale(.98)}
+.big .ic{width:44px;height:44px;border-radius:12px;background:rgb(var(--fg));color:rgb(var(--bg));display:grid;place-items:center;flex:none}
+.big .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big span.t{flex:1}
+.card{border:1.5px solid rgb(var(--bd));background:rgb(var(--card));border-radius:18px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:18px}
+.card p{margin:0 0 14px;color:rgb(var(--mut));font-size:14px}
+input[type=text],input[type=password],textarea{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid rgb(var(--bd));background:rgb(var(--bg));color:rgb(var(--fg));font:inherit;margin-bottom:12px;outline:none}
+input:focus,textarea:focus{border-color:rgb(var(--fg))}
+textarea{min-height:110px;resize:vertical;direction:ltr;font-family:ui-monospace,monospace;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;border:1.5px solid rgb(var(--fg));background:rgb(var(--fg));color:rgb(var(--bg));font:inherit;font-weight:700;cursor:pointer}
+.btn.o{background:transparent;color:rgb(var(--fg))}
+.btn.w{width:100%}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.ck{display:flex;align-items:center;gap:12px;margin:4px 0 16px;cursor:pointer;user-select:none}
+.ck input{display:none}
+.ck i{width:26px;height:26px;border-radius:8px;border:2px solid rgb(var(--fg));display:grid;place-items:center;flex:none}
+.ck i:after{content:"";width:12px;height:7px;border-inline-start:3px solid rgb(var(--bg));border-bottom:3px solid rgb(var(--bg));transform:rotate(-45deg) scale(0);margin-top:-3px;transition:transform .15s}
+.ck input:checked+i{background:rgb(var(--fg))}
+.ck input:checked+i:after{transform:rotate(-45deg) scale(1)}
+.pick{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.pick img{width:64px;height:64px;border-radius:16px;object-fit:cover;border:1.5px solid rgb(var(--bd));background:rgb(var(--bg))}
+.spin{width:64px;height:64px;border-radius:50%;border:6px solid rgb(var(--bd));border-top-color:rgb(var(--fg));animation:sp 1s linear infinite;margin:10px auto 16px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.status{text-align:center;font-size:20px;font-weight:700;min-height:30px}
+.bar{height:10px;border-radius:99px;background:rgb(var(--bd));overflow:hidden;margin:16px 0}
+.bar b{display:block;height:100%;width:0;background:rgb(var(--fg))}
+.list{display:flex;flex-direction:column;gap:8px}
+.app{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1.5px solid rgb(var(--bd));border-radius:14px;background:rgb(var(--card));cursor:pointer}
+.app .lg{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;flex:none;overflow:hidden}
+.app .lg img{width:100%;height:100%}
+.app span{flex:1;font-weight:600}
+.app em{font-style:normal}
+.scroll{max-height:62vh;overflow:auto;padding-bottom:6px}
+.note{padding:10px 14px;border-radius:12px;border:1.5px dashed rgb(var(--mut));color:rgb(var(--mut));font-size:13px;margin-bottom:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:rgb(var(--bg));color:rgb(var(--fg));border:1.5px solid rgb(var(--bd));border-radius:24px 24px 0 0;padding:22px}
+@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:24px}}
+.sheet h3{margin:0 0 12px;font-size:19px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:8px 14px;border-radius:99px;border:1.5px solid rgb(var(--fg));cursor:pointer;font-weight:600;font-size:14px}
+.chip.on{background:rgb(var(--fg));color:rgb(var(--bg))}
+.pad{position:relative;width:250px;height:250px;margin:6px auto 14px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);touch-action:none;user-select:none}
+.pad i{place-self:center;width:30px;height:30px;border-radius:50%;border:3px solid rgb(var(--fg));transition:background .1s}
+.pad i.on{background:rgb(var(--fg))}
+.pad svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pad polyline{fill:none;stroke:rgb(var(--fg));stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.msg{text-align:center;color:rgb(var(--mut));margin-bottom:8px;min-height:24px}
+.tg{position:relative;width:64px;height:36px;border-radius:99px;border:2px solid rgb(var(--fg));background:transparent;cursor:pointer;padding:0;flex:none}
+.tg:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:rgb(var(--fg));transition:inset-inline-start .25s}
+.tg.on{background:rgb(var(--fg))}
+.tg.on:after{inset-inline-start:31px;background:rgb(var(--bg))}
+.tg:disabled{opacity:.35}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,30px);background:#000;color:#fff;padding:13px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:92vw;text-align:center;border:1px solid #333}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.lang{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid rgb(var(--bd));border-radius:14px;margin-bottom:8px;cursor:pointer;font-weight:600}
+.lang.on{border-color:rgb(var(--fg));background:rgb(var(--card))}
+.lang svg{width:34px;height:23px;border-radius:4px;border:1px solid rgb(var(--bd))}
+.hide{display:none!important}
+.ok{font-size:46px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib hide" id="back" aria-label="back"><svg viewBox="0 0 24 24" id="backIc"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1 id="ttl">AppForge</h1>
+  <button class="ib" id="gear" aria-label="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button class="ib" id="theme" aria-label="theme">
+    <svg viewBox="0 0 24 24" id="sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    <svg viewBox="0 0 24 24" id="moon" style="opacity:0"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view on" id="v-home">
+    <p class="sub" data-i="sub"></p>
+    <button class="big" data-go="w2a"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="t" data-i="w2a"></span></button>
+    <button class="big" data-go="h2a"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span><span class="t" data-i="h2a"></span></button>
+    <button class="big" data-go="lock"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span class="t" data-i="lock"></span></button>
+    <button class="big" data-go="transfer"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span><span class="t" data-i="transfer"></span></button>
+    <button class="big" data-go="clean"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></span><span class="t" data-i="clean"></span></button>
+  </section>
+
+  <!-- FLOW (website / html) -->
+  <section class="view" id="v-flow">
+    <div id="fl-icon" class="card">
+      <h2 data-i="iconT"></h2><p data-i="iconD"></p>
+      <div class="pick"><img id="iconPrev" alt="" class="hide"><label class="btn o" for="iconFile" data-i="pick"></label><input type="file" id="iconFile" accept="image/*" class="hide"></div>
+      <input type="text" id="appName" data-p="appName" maxlength="40">
+      <button class="btn w" id="saveIcon" data-i="save"></button>
+    </div>
+    <div id="fl-conv" class="card hide">
+      <h2 id="convT"></h2>
+      <p id="convD"></p>
+      <input type="text" id="srcUrl" data-p="url" dir="ltr" inputmode="url" autocapitalize="off">
+      <div id="htmlBox" class="hide">
+        <div class="row" style="margin-bottom:12px"><label class="btn o" for="htmlFile" data-i="htmlPick"></label><input type="file" id="htmlFile" accept=".html,.htm,text/html" class="hide"></div>
+        <textarea id="htmlTxt" data-p="htmlPaste"></textarea>
+      </div>
+      <label class="ck"><input type="checkbox" id="allow"><i></i><span data-i="allow"></span></label>
+      <button class="btn w" id="convBtn" data-i="convert"></button>
+    </div>
+    <div id="fl-run" class="card hide">
+      <div class="spin"></div><div class="status" id="statusTxt"></div>
+      <p id="errTxt" class="hide" style="text-align:center;margin-top:12px"></p>
+    </div>
+    <div id="fl-done" class="card hide" style="text-align:center">
+      <div class="ok">✓</div><h2 data-i="done"></h2>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <a class="btn" id="dlBtn" data-i="install"></a>
+        <button class="btn o" id="chBtn" data-i="chrome"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOCK -->
+  <section class="view" id="v-lock">
+    <div class="note hide" data-prev data-i="prev"></div>
+    <p class="sub" data-i="lockD"></p>
+    <input type="text" id="lockSearch" data-p="search">
+    <div class="list scroll" id="lockList"></div>
+  </section>
+
+  <!-- TRANSFER -->
+  <section class="view" id="v-transfer">
+    <div class="note hide" data-prev data-i="prev"></div>
+    <p class="sub" data-i="trD"></p>
+    <input type="text" id="trSearch" data-p="search">
+    <div class="list scroll" id="trList"></div>
+  </section>
+
+  <!-- CLEAN -->
+  <section class="view" id="v-clean">
+    <div class="note hide" data-prev data-i="prev"></div>
+    <div class="card">
+      <h2 data-i="clean"></h2><p data-i="clD"></p>
+      <button class="btn o w" id="grantBtn" data-i="grant"></button>
+      <div class="row" style="align-items:center;justify-content:space-between;margin-top:16px">
+        <b data-i="clean"></b><button class="tg" id="cleanTg" disabled></button>
+      </div>
+      <div class="bar"><b id="clBar"></b></div>
+      <div id="clTxt" class="msg"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= i18n ================= */
+const T={
+en:{sub:"Build, protect and manage your apps",w2a:"Website to APK",h2a:"Convert HTML to APK",lock:"Lock apps",transfer:"App Transfer",clean:"Delete temporary storage space",settings:"Settings",language:"Language",iconT:"Your app icon and name",iconD:"Choose the picture that will appear on the phone and give your app a name.",pick:"Choose image",appName:"App name",save:"Save",needIcon:"Choose an image and write the app name first.",cw:"Convert Website To APK",cwD:"Enter your website link, enable the box, then press Convert.",ch:"Convert HTML To APK",chD:"Upload or paste your HTML code, enable the box, then press Convert.",allow:"I allow this action",convert:"Convert",needPerm:"Please give permission for the option",url:"https://your-website.com",htmlPick:"Choose HTML file",htmlPaste:"…or paste your HTML code here",needSrc:"Enter the website link or HTML first.",needGh:"Add your GitHub details in Settings first.",stQ:"Analysis",stA:"Analysis",stB:"Building",stW:"Waiting for your approval",stS:"Signing",stP:"Publishing",signW:"Do you agree to sign this website?",signH:"Do you agree to sign this app?",signCk:"I agree",signYes:"Yes, I'm sure",done:"Your app is ready",install:"Install on phone",chrome:"Open in Chrome",fail:"The build failed",ghT:"GitHub connection",ghTok:"Access token",ghRepo:"Repository (owner/name)",ghBr:"Branch",ghHelp:"Use a token limited to that repository with Contents + Actions write access.",close:"Close",lockD:"Choose an app to protect.",pattern:"Pattern",pass:"Password",finger:"Fingerprint",face:"Face recognition",drawP:"Draw your pattern (at least 4 dots)",confP:"Draw it again to confirm",ok:"Confirmed ✓",mism:"Patterns don't match",short:"Use at least 4 dots",setPass:"Type a password (4+ characters)",apply:"Apply lock",verify:"Verify now",lockedOk:"Lock applied",unlockT:"This app is locked",unlockGo:"Unlock",wrong:"Wrong, try again",bioNo:"Biometrics not available here",opened:"Unlocked — opening app",search:"Search apps",remove:"Remove lock",trD:"Choose an app, then where to move it.",trT:"Move to",trChrome:"Chrome downloads",trFiles:"File manager (MT Manager)",trOk:"Transferred",clD:"Removes only temporary cache from every installed app — never your data.",grant:"Grant permissions",granted:"Permissions granted",clRun:"Cleaning…",clDone:"Done — temporary space freed",clNeed:"Grant permissions first",prev:"Preview mode: this feature works only inside the Android app.",needDone:"Complete the lock first"},
+ar:{sub:"حوّل وأحمِ وأدِر تطبيقاتك",w2a:"موقع إلى APK",h2a:"تحويل HTML إلى APK",lock:"قفل التطبيقات",transfer:"نقل التطبيقات",clean:"حذف مساحة التخزين المؤقتة",settings:"الإعدادات",language:"اللغة",iconT:"أيقونة التطبيق واسمه",iconD:"اختر الصورة التي ستظهر على الهاتف واكتب اسم تطبيقك.",pick:"اختيار صورة",appName:"اسم التطبيق",save:"حفظ",needIcon:"اختر صورة واكتب اسم التطبيق أولاً.",cw:"تحويل الموقع إلى APK",cwD:"اكتب رابط موقعك وفعّل المربع ثم اضغط تحويل.",ch:"تحويل HTML إلى APK",chD:"ارفع كود HTML أو الصقه وفعّل المربع ثم اضغط تحويل.",allow:"أسمح بتنفيذ هذا الخيار",convert:"تحويل",needPerm:"من فضلك أعطِ الإذن لهذا الخيار",url:"https://موقعك.com",htmlPick:"اختيار ملف HTML",htmlPaste:"…أو الصق كود HTML هنا",needSrc:"اكتب رابط الموقع أو كود HTML أولاً.",needGh:"أضف بيانات GitHub من الإعدادات أولاً.",stQ:"جارٍ التحليل",stA:"جارٍ التحليل",stB:"جارٍ بناء التطبيق",stW:"بانتظار موافقتك",stS:"جارٍ التوقيع",stP:"جارٍ النشر",signW:"هل توافق على توقيع هذا الموقع؟",signH:"هل توافق على توقيع هذا التطبيق؟",signCk:"أوافق",signYes:"نعم، أنا متأكد",done:"تطبيقك جاهز",install:"تثبيت على الهاتف",chrome:"فتح في كروم",fail:"فشل البناء",ghT:"الربط مع GitHub",ghTok:"رمز الوصول (Token)",ghRepo:"المستودع (المالك/الاسم)",ghBr:"الفرع",ghHelp:"استخدم رمزاً محصوراً بهذا المستودع مع صلاحية الكتابة على Contents و Actions.",close:"إغلاق",lockD:"اختر التطبيق الذي تريد حمايته.",pattern:"نمط",pass:"كلمة سر",finger:"بصمة الإصبع",face:"بصمة الوجه",drawP:"ارسم النمط (4 نقاط على الأقل)",confP:"ارسمه مرة ثانية للتأكيد",ok:"تم التأكيد ✓",mism:"النمطان غير متطابقين",short:"استخدم 4 نقاط على الأقل",setPass:"اكتب كلمة السر (4 أحرف أو أكثر)",apply:"تطبيق القفل",verify:"تحقق الآن",lockedOk:"تم تطبيق القفل",unlockT:"هذا التطبيق مقفول",unlockGo:"فتح",wrong:"خطأ، حاول مرة ثانية",bioNo:"البصمة غير متاحة هنا",opened:"تم الفتح — جارٍ تشغيل التطبيق",search:"ابحث عن تطبيق",remove:"إزالة القفل",trD:"اختر تطبيقاً ثم اختر وجهة النقل.",trT:"نقل إلى",trChrome:"تنزيلات كروم",trFiles:"مدير الملفات (MT Manager)",trOk:"تم النقل",clD:"يحذف الملفات المؤقتة فقط من كل التطبيقات المثبتة، ولا يمسّ بياناتك.",grant:"إعطاء الأذونات",granted:"تم إعطاء الأذونات",clRun:"جارٍ التنظيف…",clDone:"تم — تحرير المساحة المؤقتة",clNeed:"أعطِ الأذونات أولاً",prev:"وضع المعاينة: هذه الميزة تعمل فقط داخل تطبيق أندرويد.",needDone:"أكمل إعداد القفل أولاً"},
+ko:{sub:"앱을 만들고, 보호하고, 관리하세요",w2a:"웹사이트를 APK로",h2a:"HTML을 APK로 변환",lock:"앱 잠금",transfer:"앱 전송",clean:"임시 저장 공간 삭제",settings:"설정",language:"언어",iconT:"앱 아이콘과 이름",iconD:"휴대폰에 표시될 이미지를 고르고 앱 이름을 입력하세요.",pick:"이미지 선택",appName:"앱 이름",save:"저장",needIcon:"먼저 이미지를 선택하고 앱 이름을 입력하세요.",cw:"웹사이트를 APK로 변환",cwD:"사이트 주소를 입력하고 상자를 체크한 뒤 변환을 누르세요.",ch:"HTML을 APK로 변환",chD:"HTML 코드를 올리거나 붙여넣고 상자를 체크한 뒤 변환을 누르세요.",allow:"이 작업을 허용합니다",convert:"변환",needPerm:"이 옵션에 대한 권한을 허용해 주세요",url:"https://내사이트.com",htmlPick:"HTML 파일 선택",htmlPaste:"…또는 HTML 코드를 여기에 붙여넣기",needSrc:"먼저 사이트 주소나 HTML을 입력하세요.",needGh:"먼저 설정에서 GitHub 정보를 추가하세요.",stQ:"분석 중",stA:"분석 중",stB:"앱 빌드 중",stW:"승인 대기 중",stS:"서명 중",stP:"게시 중",signW:"이 웹사이트에 서명하는 데 동의하십니까?",signH:"이 앱에 서명하는 데 동의하십니까?",signCk:"동의합니다",signYes:"네, 확실합니다",done:"앱이 준비되었습니다",install:"휴대폰에 설치",chrome:"Chrome에서 열기",fail:"빌드 실패",ghT:"GitHub 연결",ghTok:"액세스 토큰",ghRepo:"저장소 (소유자/이름)",ghBr:"브랜치",ghHelp:"해당 저장소에만 한정된 Contents + Actions 쓰기 권한 토큰을 사용하세요.",close:"닫기",lockD:"보호할 앱을 선택하세요.",pattern:"패턴",pass:"비밀번호",finger:"지문",face:"얼굴 인식",drawP:"패턴을 그리세요 (점 4개 이상)",confP:"확인을 위해 다시 그리세요",ok:"확인됨 ✓",mism:"패턴이 일치하지 않습니다",short:"점을 4개 이상 사용하세요",setPass:"비밀번호 입력 (4자 이상)",apply:"잠금 적용",verify:"지금 확인",lockedOk:"잠금이 적용되었습니다",unlockT:"이 앱은 잠겨 있습니다",unlockGo:"잠금 해제",wrong:"틀렸습니다. 다시 시도하세요",bioNo:"여기서는 생체 인증을 사용할 수 없습니다",opened:"잠금 해제 — 앱 실행 중",search:"앱 검색",remove:"잠금 해제하기",trD:"앱을 선택한 다음 이동할 위치를 고르세요.",trT:"이동 위치",trChrome:"Chrome 다운로드",trFiles:"파일 관리자 (MT Manager)",trOk:"전송 완료",clD:"설치된 모든 앱의 임시 캐시만 삭제하며 데이터는 지우지 않습니다.",grant:"권한 허용",granted:"권한이 허용되었습니다",clRun:"정리 중…",clDone:"완료 — 임시 공간 확보",clNeed:"먼저 권한을 허용하세요",prev:"미리보기 모드: 이 기능은 안드로이드 앱 안에서만 작동합니다.",needDone:"먼저 잠금 설정을 완료하세요"},
+ru:{sub:"Создавайте, защищайте и управляйте приложениями",w2a:"Сайт в APK",h2a:"HTML в APK",lock:"Блокировка приложений",transfer:"Перенос приложений",clean:"Удалить временное хранилище",settings:"Настройки",language:"Язык",iconT:"Иконка и название приложения",iconD:"Выберите картинку для телефона и введите название приложения.",pick:"Выбрать картинку",appName:"Название приложения",save:"Сохранить",needIcon:"Сначала выберите картинку и введите название.",cw:"Преобразовать сайт в APK",cwD:"Введите адрес сайта, включите флажок и нажмите «Преобразовать».",ch:"Преобразовать HTML в APK",chD:"Загрузите или вставьте HTML-код, включите флажок и нажмите «Преобразовать».",allow:"Я разрешаю это действие",convert:"Преобразовать",needPerm:"Пожалуйста, дайте разрешение для этой опции",url:"https://мой-сайт.com",htmlPick:"Выбрать HTML-файл",htmlPaste:"…или вставьте HTML-код сюда",needSrc:"Сначала введите адрес сайта или HTML.",needGh:"Сначала добавьте данные GitHub в настройках.",stQ:"Анализ",stA:"Анализ",stB:"Сборка приложения",stW:"Ожидание вашего подтверждения",stS:"Подписание",stP:"Публикация",signW:"Вы согласны подписать этот сайт?",signH:"Вы согласны подписать это приложение?",signCk:"Согласен",signYes:"Да, я уверен",done:"Приложение готово",install:"Установить на телефон",chrome:"Открыть в Chrome",fail:"Сборка не удалась",ghT:"Подключение GitHub",ghTok:"Токен доступа",ghRepo:"Репозиторий (владелец/имя)",ghBr:"Ветка",ghHelp:"Используйте токен, ограниченный этим репозиторием, с правом записи Contents + Actions.",close:"Закрыть",lockD:"Выберите приложение для защиты.",pattern:"Графический ключ",pass:"Пароль",finger:"Отпечаток пальца",face:"Распознавание лица",drawP:"Нарисуйте ключ (минимум 4 точки)",confP:"Нарисуйте ещё раз для подтверждения",ok:"Подтверждено ✓",mism:"Ключи не совпадают",short:"Используйте минимум 4 точки",setPass:"Введите пароль (от 4 символов)",apply:"Применить блокировку",verify:"Проверить сейчас",lockedOk:"Блокировка применена",unlockT:"Приложение заблокировано",unlockGo:"Разблокировать",wrong:"Неверно, попробуйте снова",bioNo:"Биометрия здесь недоступна",opened:"Разблокировано — открываю",search:"Поиск приложений",remove:"Снять блокировку",trD:"Выберите приложение, затем место назначения.",trT:"Переместить в",trChrome:"Загрузки Chrome",trFiles:"Файловый менеджер (MT Manager)",trOk:"Перенесено",clD:"Удаляет только временный кэш всех приложений, данные не затрагиваются.",grant:"Выдать разрешения",granted:"Разрешения выданы",clRun:"Очистка…",clDone:"Готово — место освобождено",clNeed:"Сначала выдайте разрешения",prev:"Режим предпросмотра: функция работает только в Android-приложении.",needDone:"Сначала завершите настройку блокировки"}
+};
+const FLAGS={
+ar:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#006C35"/><rect x="7" y="11" width="16" height="1.8" rx=".9" fill="#fff"/><rect x="9" y="7" width="12" height="1.6" rx=".8" fill="#fff"/></svg>',
+en:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/></svg>',
+ko:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="4.5" fill="#CD2E3A"/><path d="M10.5 10a4.5 4.5 0 0 0 9 0z" fill="#0047A0"/><path d="M4 3l4 2.5M3.5 5l4 2.5M26 3l-4 2.5M26.5 5l-4 2.5M4 17l4-2.5M3.5 15l4-2.5M26 17l-4-2.5M26.5 15l-4-2.5" stroke="#000" stroke-width="1.2"/></svg>',
+ru:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><rect y="6.7" width="30" height="6.7" fill="#0039A6"/><rect y="13.4" width="30" height="6.6" fill="#D52B1E"/></svg>'
+};
+const NAMES={ar:"العربية",en:"English",ko:"한국어",ru:"Русский"};
+const X={
+en:{needAcc:"Allow 'AppForge Guard' in Accessibility settings and 'Display over other apps', then come back.",trWait:"Copying… please wait",cleanStop:"Stopped"},
+ar:{needAcc:"فعّل «AppForge Guard» من إعدادات إمكانية الوصول واسمح بالعرض فوق التطبيقات الأخرى ثم ارجع.",trWait:"جارٍ النسخ… انتظر",cleanStop:"تم الإيقاف"},
+ko:{needAcc:"접근성 설정에서 'AppForge Guard'를 켜고 '다른 앱 위에 표시'를 허용한 뒤 돌아오세요.",trWait:"복사 중… 잠시만요",cleanStop:"중지됨"},
+ru:{needAcc:"Включите «AppForge Guard» в специальных возможностях и разрешите показ поверх других приложений, затем вернитесь.",trWait:"Копирование… подождите",cleanStop:"Остановлено"}
+};
+let lang=localStorage.lang||"en";
+const t=k=>(X[lang]&&X[lang][k])||(T[lang]&&T[lang][k])||(X.en[k])||T.en[k]||k;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let curView="home";
+
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  $$("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+  $$("[data-p]").forEach(e=>e.placeholder=t(e.dataset.p));
+  $("#backIc").style.transform=lang==="ar"?"scaleX(-1)":"";
+  setTitle();flowTexts();
+}
+function setTitle(){
+  const m={home:"AppForge",w2a:t("w2a"),h2a:t("h2a"),lock:t("lock"),transfer:t("transfer"),clean:t("clean")};
+  $("#ttl").textContent=m[curView==="flow"?flow.mode:curView];
+}
+
+/* ================= theme tween ================= */
+const TH={light:{bg:[255,255,255],fg:[10,10,10],card:[245,245,245],bd:[222,222,222],mut:[110,110,110]},
+          dark:{bg:[5,5,5],fg:[245,245,245],card:[20,20,20],bd:[48,48,48],mut:[150,150,150]}};
+let prog=0,anim=0;
+function paint(p){
+  for(const k in TH.light){const a=TH.light[k],b=TH.dark[k];
+    document.documentElement.style.setProperty("--"+k,a.map((v,i)=>Math.round(v+(b[i]-v)*p)).join(" "));}
+  $("#sun").style.opacity=1-p;$("#sun").style.transform=`rotate(${p*140}deg) scale(${1-p*.6})`;
+  $("#moon").style.opacity=p;$("#moon").style.transform=`rotate(${(p-1)*140}deg) scale(${.4+p*.6})`;
+}
+function tweenTo(target){
+  cancelAnimationFrame(anim);const from=prog,t0=performance.now(),d=850;
+  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const f=n=>{const x=Math.min(1,(n-t0)/d);prog=from+(target-from)*ease(x);paint(prog);if(x<1)anim=requestAnimationFrame(f)};
+  anim=requestAnimationFrame(f);
+}
+$("#theme").onclick=()=>{const to=prog<.5?1:0;tweenTo(to);try{localStorage.theme=to}catch(e){}};
+paint(0);
+
+/* ================= helpers ================= */
+let toastT;
+function toast(m,ms=3000){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),ms)}
+function openModal(html){$("#sheet").innerHTML=html;$("#modal").classList.add("on");return $("#sheet")}
+function closeModal(){$("#modal").classList.remove("on")}
+$("#modal").onclick=e=>{if(e.target.id==="modal"&&!$("#modal").dataset.lock)closeModal()};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b64=s=>{const u=new TextEncoder().encode(s);let x="";u.forEach(v=>x+=String.fromCharCode(v));return btoa(x)};
+async function H(s){if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}return btoa(unescape(encodeURIComponent(s)))}
+const NB=window.NativeBridge||null;
+function showPreview(){$$("[data-prev]").forEach(e=>e.classList.toggle("hide",!!NB))}
+
+/* ================= navigation ================= */
+function show(v){
+  curView=v==="w2a"||v==="h2a"?"flow":v;
+  $$(".view").forEach(e=>e.classList.remove("on"));$("#v-"+curView).classList.add("on");
+  $("#back").classList.toggle("hide",v==="home");setTitle();showPreview();window.scrollTo(0,0);
+}
+$$("[data-go]").forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==="w2a"||g==="h2a")openFlow(g==="w2a"?"web":"html");else{show(g);if(g==="lock")renderApps("#lockList","#lockSearch",lockTap);if(g==="transfer")renderApps("#trList","#trSearch",transferTap);if(g==="clean")initClean()}});
+$("#back").onclick=()=>{if(runTimer){clearTimeout(runTimer);runTimer=0}show("home")};
+
+/* ================= settings ================= */
+const gh=()=>({token:localStorage.ghTok||"",repo:localStorage.ghRepo||"",branch:localStorage.ghBr||"main"});
+$("#gear").onclick=()=>{
+  const c=gh();
+  const s=openModal(`<h3>${t("settings")}</h3>
+   <b>${t("language")}</b><div style="margin:10px 0 18px">${Object.keys(NAMES).map(k=>`<div class="lang ${k===lang?"on":""}" data-l="${k}">${FLAGS[k]}<span>${NAMES[k]}</span></div>`).join("")}</div>
+   <b>${t("ghT")}</b><p class="sub" style="margin:4px 0 10px;font-size:13px">${t("ghHelp")}</p>
+   <input type="password" id="sTok" placeholder="${t("ghTok")}" value="${c.token}" dir="ltr">
+   <input type="text" id="sRepo" placeholder="${t("ghRepo")}" value="${c.repo}" dir="ltr">
+   <input type="text" id="sBr" placeholder="${t("ghBr")}" value="${c.branch}" dir="ltr">
+   <button class="btn w" id="sClose">${t("close")}</button>`);
+  s.querySelectorAll("[data-l]").forEach(e=>e.onclick=()=>{lang=e.dataset.l;localStorage.lang=lang;applyLang();$("#gear").click()});
+  $("#sClose").onclick=()=>{localStorage.ghTok=$("#sTok").value.trim();localStorage.ghRepo=$("#sRepo").value.trim();localStorage.ghBr=$("#sBr").value.trim()||"main";closeModal()};
+};
+
+/* ================= conversion flow ================= */
+let flow={mode:"web",icon:null,name:""},runTimer=0,htmlSrc="";
+function flowTexts(){
+  $("#convT").textContent=flow.mode==="web"?t("cw"):t("ch");
+  $("#convD").textContent=flow.mode==="web"?t("cwD"):t("chD");
+}
+function stage(n){["icon","conv","run","done"].forEach(x=>$("#fl-"+x).classList.toggle("hide",x!==n))}
+function openFlow(mode){
+  flow={mode,icon:null,name:""};htmlSrc="";
+  $("#iconPrev").classList.add("hide");$("#appName").value="";$("#srcUrl").value="";$("#htmlTxt").value="";$("#allow").checked=false;
+  $("#srcUrl").classList.toggle("hide",mode!=="web");$("#htmlBox").classList.toggle("hide",mode==="web");
+  $("#errTxt").classList.add("hide");stage("icon");flowTexts();show(mode==="web"?"w2a":"h2a");
+}
+$("#iconFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{
+    const img=new Image();img.onload=()=>{
+      const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
+      const s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,512,512);
+      const d=c.toDataURL("image/png");flow.icon=d.split(",")[1];$("#iconPrev").src=d;$("#iconPrev").classList.remove("hide");
+    };img.src=r.result};r.readAsDataURL(f);
+};
+$("#saveIcon").onclick=()=>{
+  const n=$("#appName").value.trim();
+  if(!flow.icon||!n)return toast(t("needIcon"));
+  flow.name=n;flowTexts();stage("conv");
+};
+$("#htmlFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#htmlTxt").value=r.result};r.readAsText(f)};
+
+async function api(m,p,b){
+  const c=gh();
+  const r=await fetch(`https://api.github.com/repos/${c.repo}${p}`,{method:m,headers:{Authorization:"Bearer "+c.token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:b?JSON.stringify(b):undefined});
+  if(r.status===204)return null;
+  if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,160));
+  return r.json();
+}
+const putFile=(path,b)=>api("PUT","/contents/"+path,{message:"job "+path,content:b,branch:gh().branch});
+
+$("#convBtn").onclick=async()=>{
+  if(!$("#allow").checked)return toast(t("needPerm"));
+  const url=$("#srcUrl").value.trim(),html=$("#htmlTxt").value.trim();
+  if(flow.mode==="web"&&!/^https?:\/\/.+\..+/i.test(url))return toast(t("needSrc"));
+  if(flow.mode==="html"&&html.length<10)return toast(t("needSrc"));
+  const c=gh();if(!c.token||!/^[^/]+\/[^/]+$/.test(c.repo))return toast(t("needGh"));
+  htmlSrc=html;stage("run");setStatus("stQ");
+  const job=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{
+    const base="jobs/"+job;
+    await putFile(base+"/config.json",b64(JSON.stringify({mode:flow.mode,url,name:flow.name})));
+    await putFile(base+"/icon.png",flow.icon);
+    if(flow.mode==="html")await putFile(base+"/index.html",b64(html));
+    const t0=Date.now()-15000;
+    await api("POST","/actions/workflows/build-apk.yml/dispatches",{ref:c.branch,inputs:{job_id:job}});
+    pollRun(job,t0,url);
+  }catch(e){fail(e.message)}
+};
+function setStatus(k){$("#statusTxt").textContent=t(k)+"…"}
+function fail(m){$("#errTxt").textContent=t("fail")+" — "+m;$("#errTxt").classList.remove("hide");$(".spin").style.animationPlayState="paused"}
+
+let signShown=false;
+function pollRun(job,t0,url){
+  signShown=false;$(".spin").style.animationPlayState="running";$("#errTxt").classList.add("hide");
+  let runId=null;
+  const tick=async()=>{
+    try{
+      if(!runId){
+        const r=await api("GET","/actions/workflows/build-apk.yml/runs?event=workflow_dispatch&per_page=10");
+        const f=r.workflow_runs.find(x=>(x.display_title||"").includes(job));
+        if(f)runId=f.id;
+      }
+      if(runId){
+        const run=await api("GET","/actions/runs/"+runId);
+        const js=await api("GET",`/actions/runs/${runId}/jobs`);
+        const steps=(js.jobs[0]&&js.jobs[0].steps)||[];
+        const cur=steps.find(s=>s.status==="in_progress");
+        if(cur){
+          const n=cur.name;
+          if(n.startsWith("Signing: waiting")){setStatus("stW");if(!signShown){signShown=true;askSign(job)}}
+          else if(n.startsWith("Signing"))setStatus("stS");
+          else if(n.startsWith("Building"))setStatus("stB");
+          else if(n.startsWith("Publishing"))setStatus("stP");
+          else if(n.startsWith("Analysis"))setStatus("stA");
+        }
+        if(run.status==="completed"){
+          if(run.conclusion==="success")return finish(job,url);
+          return fail(run.conclusion||"error");
+        }
+      }
+    }catch(e){return fail(e.message)}
+    runTimer=setTimeout(tick,4000);
+  };
+  tick();
+}
+function askSign(job){
+  $("#modal").dataset.lock="1";
+  const s=openModal(`<h3>${flow.mode==="web"?t("signW"):t("signH")}</h3>
+   <label class="ck"><input type="checkbox" id="sgOk"><i></i><span>${t("signCk")}</span></label>
+   <button class="btn w" id="sgYes">${t("signYes")}</button>
+   <div class="bar hide" id="sgBarW"><b id="sgBar"></b></div>`);
+  $("#sgYes").onclick=async()=>{
+    if(!$("#sgOk").checked)return toast(t("needPerm"));
+    $("#sgYes").disabled=true;$("#sgBarW").classList.remove("hide");
+    const t0=performance.now();
+    const fill=n=>{const x=Math.min(1,(n-t0)/3000);$("#sgBar").style.width=(x*100)+"%";if(x<1)requestAnimationFrame(fill)};requestAnimationFrame(fill);
+    try{await putFile(`jobs/${job}/approved`,b64("ok"))}catch(e){}
+    await sleep(3000);delete $("#modal").dataset.lock;closeModal();setStatus("stS");
+  };
+}
+async function finish(job,url){
+  let a=null;
+  for(let i=0;i<8&&!a;i++){
+    try{const r=await api("GET","/releases/tags/job-"+job);a=(r.assets||[]).find(x=>x.name.endsWith(".apk"))}catch(e){await sleep(2500)}
+  }
+  if(!a)return fail("release");
+  $("#dlBtn").href=a.browser_download_url;$("#dlBtn").setAttribute("download","");
+  $("#chBtn").onclick=()=>{
+    if(NB){if(flow.mode==="web")NB.openChrome(url);else NB.openHtmlInChrome(htmlSrc);return}
+    if(flow.mode==="web")window.open(url,"_blank");
+    else{const u=URL.createObjectURL(new Blob([htmlSrc],{type:"text/html"}));window.open(u,"_blank")}
+  };
+  stage("done");
+}
+
+/* ================= apps list (lock / transfer) ================= */
+const DEMO=["WhatsApp","Instagram","Chrome","YouTube","Telegram","TikTok","Snapchat","Facebook","Gallery","Messages","Camera","Gmail","Maps","Photos","Settings"].map(n=>({pkg:"demo."+n.toLowerCase(),name:n}));
+function getApps(){try{if(NB)return JSON.parse(NB.getInstalledApps())}catch(e){}return DEMO}
+const colorOf=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return`hsl(${h} 55% 38%)`};
+const LK=()=>{try{return JSON.parse(localStorage.locks||"{}")}catch(e){return{}}};
+function renderApps(listSel,searchSel,onTap){
+  const list=$(listSel),inp=$(searchSel),apps=getApps();
+  const draw=()=>{
+    const q=inp.value.trim().toLowerCase(),lk=LK();
+    list.innerHTML="";
+    apps.filter(a=>a.name.toLowerCase().includes(q)).forEach(a=>{
+      const d=document.createElement("div");d.className="app";
+      d.innerHTML=`<div class="lg" style="background:${colorOf(a.name)}">${a.icon?`<img src="data:image/png;base64,${a.icon}">`:a.name[0]}</div><span>${a.name}</span><em>${lk[a.pkg]&&listSel==="#lockList"?"🔒":""}</em>`;
+      d.onclick=()=>onTap(a);list.appendChild(d);
+    });
+  };
+  inp.oninput=draw;draw();
+}
+
+/* pattern pad */
+function pad(el,cb){
+  el.innerHTML='<svg><polyline points=""/></svg>'+[...Array(9)].map((_,i)=>`<i data-n="${i}"></i>`).join("");
+  const pl=el.querySelector("polyline");let seq=[],on=false;
+  const pt=i=>{const d=el.children[i+1],r=d.getBoundingClientRect(),o=el.getBoundingClientRect();return[r.left-o.left+r.width/2,r.top-o.top+r.height/2]};
+  const draw=(x,y)=>{const p=seq.map(pt);if(x!=null)p.push([x,y]);pl.setAttribute("points",p.join(" "))};
+  const reset=()=>{seq=[];el.querySelectorAll("i").forEach(i=>i.classList.remove("on"));draw()};
+  const hit=e=>{const d=document.elementFromPoint(e.clientX,e.clientY);
+    if(d&&d.dataset&&d.dataset.n!==undefined&&d.parentNode===el){const n=+d.dataset.n;if(!seq.includes(n)){seq.push(n);d.classList.add("on")}}
+    const o=el.getBoundingClientRect();draw(e.clientX-o.left,e.clientY-o.top)};
+  el.onpointerdown=e=>{reset();on=true;try{el.setPointerCapture(e.pointerId)}catch(x){}hit(e)};
+  el.onpointermove=e=>{if(on)hit(e)};
+  el.onpointerup=()=>{if(!on)return;on=false;draw();cb(seq.join(""),reset)};
+  return reset;
+}
+function nbBio(){return new Promise((res,rej)=>{window.__bio=ok=>ok?res():rej(new Error("bio"));NB.biometric()})}
+async function bioMake(){
+  if(NB){await nbBio();return "native"}
+  if(!window.PublicKeyCredential)throw new Error("no");
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"AppForge"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"user",displayName:"user"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+  return btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+}
+async function bioCheck(id){
+  if(NB){await nbBio();return}
+  const raw=Uint8Array.from(atob(id),c=>c.charCodeAt(0));
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:raw}],userVerification:"required",timeout:60000}});
+}
+
+/* lock */
+function lockTap(app){
+  const lk=LK()[app.pkg];
+  if(lk)return unlockUI(app,lk);
+  let st={type:"pattern",secret:null,first:null};
+  const s=openModal(`<h3>${app.name}</h3>
+    <div class="chips">${["pattern","pass","finger","face"].map(k=>`<span class="chip ${k===st.type?"on":""}" data-k="${k}">${t(k)}</span>`).join("")}</div>
+    <div id="lkArea"></div>
+    <button class="btn w" id="lkApply">${t("apply")}</button>`);
+  const area=$("#lkArea");
+  const render=()=>{
+    s.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.k===st.type));
+    st.secret=null;st.first=null;
+    if(st.type==="pattern"){
+      area.innerHTML=`<div class="msg" id="pm">${t("drawP")}</div><div class="pad" id="pd"></div>`;
+      pad($("#pd"),(seq,reset)=>{
+        if(seq.length<4){toast(t("short"));return setTimeout(reset,400)}
+        if(st.first===null){st.first=seq;$("#pm").textContent=t("confP");setTimeout(reset,350)}
+        else if(seq===st.first){st.secret=seq;$("#pm").textContent=t("ok")}
+        else{toast(t("mism"));st.first=null;$("#pm").textContent=t("drawP");setTimeout(reset,400)}
+      });
+    }else if(st.type==="pass"){
+      area.innerHTML=`<input type="password" id="pw" placeholder="${t("setPass")}">`;
+    }else{
+      area.innerHTML=`<div class="msg" id="bm"></div><button class="btn o w" id="bv" style="margin-bottom:14px">${t("verify")}</button>`;
+      $("#bv").onclick=async()=>{try{st.secret=await bioMake();$("#bm").textContent=t("ok")}catch(e){toast(t("bioNo"))}};
+    }
+  };
+  s.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{st.type=c.dataset.k;render()});
+  $("#lkApply").onclick=async()=>{
+    let entry;
+    if(st.type==="pass"){const v=$("#pw").value;if(v.length<4)return toast(t("setPass"));entry={type:"pass",h:await H(v)}}
+    else if(!st.secret)return toast(t("needDone"));
+    else if(st.type==="pattern")entry={type:"pattern",h:await H(st.secret)};
+    else entry={type:st.type,id:st.secret};
+    const all=LK();all[app.pkg]=entry;localStorage.locks=JSON.stringify(all);
+    try{if(NB)NB.lockApp(app.pkg,JSON.stringify(entry))}catch(e){}
+    closeModal();renderApps("#lockList","#lockSearch",lockTap);let pm=true;try{if(NB)pm=NB.permissionsGranted()}catch(e){}if(pm)toast(t("lockedOk"));else{toast(t("needAcc"),6000);try{NB.requestPermissions()}catch(e){}}
+  };
+  render();
+}
+function unlockUI(app,lk){
+  const s=openModal(`<h3>🔒 ${app.name}</h3><div class="msg">${t("unlockT")}</div><div id="ua"></div>
+    <button class="btn o w" id="rm" style="margin-top:6px">${t("remove")}</button>`);
+  const okay=()=>{closeModal();toast(t("opened"));try{if(NB)NB.openApp(app.pkg)}catch(e){}};
+  const ua=$("#ua");
+  $("#rm").onclick=()=>{$("#ua").dataset.rm="1";toast(t("unlockGo"),1200)}; // removal needs a successful unlock below
+  const done=()=>{if(ua.dataset.rm){const a=LK();delete a[app.pkg];localStorage.locks=JSON.stringify(a);try{if(NB)NB.unlockApp(app.pkg)}catch(e){}closeModal();renderApps("#lockList","#lockSearch",lockTap)}else okay()};
+  if(lk.type==="pattern"){
+    ua.innerHTML='<div class="pad" id="up"></div>';
+    pad($("#up"),async(seq,reset)=>{if(await H(seq)===lk.h)done();else{toast(t("wrong"));setTimeout(reset,400)}});
+  }else if(lk.type==="pass"){
+    ua.innerHTML=`<input type="password" id="up2"><button class="btn w" id="ug">${t("unlockGo")}</button>`;
+    $("#ug").onclick=async()=>{if(await H($("#up2").value)===lk.h)done();else toast(t("wrong"))};
+  }else{
+    ua.innerHTML=`<button class="btn w" id="ug">${t("unlockGo")}</button>`;
+    $("#ug").onclick=async()=>{try{await bioCheck(lk.id);done()}catch(e){toast(t("wrong"))}};
+  }
+}
+
+/* transfer */
+function transferTap(app){
+  const s=openModal(`<h3>${app.name}</h3><div class="msg">${t("trT")}</div>
+   <button class="big" data-x="chrome"><span class="t">${t("trChrome")}</span></button>
+   <button class="big" data-x="files"><span class="t">${t("trFiles")}</span></button>`);
+  s.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{
+    closeModal();
+    if(!NB)return toast(t("prev"),3500);
+    toast(t("trWait"),60000);
+    window.__transferDone=(ok,msg)=>toast(ok?t("trOk")+" — "+msg:t("fail")+" — "+msg,6000);
+    NB.transferApp(app.pkg,b.dataset.x);
+  });
+}
+
+/* clean */
+let cleaning=false;
+function permOk(){try{return NB?NB.permissionsGranted():localStorage.perm==="1"}catch(e){return false}}
+function initClean(){
+  const tg=$("#cleanTg");
+  const refresh=()=>{const g=permOk();tg.disabled=cleaning?false:!g;if(!cleaning)$("#clTxt").textContent=g?t("granted"):""};
+  window.__permRefresh=refresh;
+  tg.classList.toggle("on",cleaning);refresh();
+  $("#grantBtn").onclick=()=>{if(!NB){localStorage.perm="1";refresh();return}toast(t("needAcc"),6000);NB.requestPermissions()};
+  tg.onclick=async()=>{
+    if(cleaning){cleaning=false;tg.classList.remove("on");try{if(NB)NB.stopClean()}catch(e){}$("#clTxt").textContent=t("cleanStop");return}
+    if(!permOk())return toast(t("clNeed"));
+    cleaning=true;tg.classList.add("on");$("#clBar").style.width="0";$("#clTxt").textContent=t("clRun");
+    if(NB){
+      window.__cleanProgress=(i,n,name)=>{$("#clBar").style.width=(i/n*100)+"%";$("#clTxt").textContent=t("clRun")+" "+name};
+      window.__cleanDone=()=>{cleaning=false;tg.classList.remove("on");$("#clBar").style.width="100%";$("#clTxt").textContent=t("clDone")};
+      NB.startClean();
+    }else{
+      const apps=getApps();
+      for(let i=0;i<apps.length&&cleaning;i++){await sleep(120);$("#clBar").style.width=((i+1)/apps.length*100)+"%";$("#clTxt").textContent=t("clRun")+" "+apps[i].name}
+      if(cleaning){cleaning=false;tg.classList.remove("on");$("#clTxt").textContent=t("clDone")}
+    }
+  };
+}
+
+/* boot */
+try{if(localStorage.theme==="1"&&false)paint(1)}catch(e){}
+applyLang();show("home");
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.__permRefresh)window.__permRefresh()});
+window.addEventListener("focus",()=>{if(window.__permRefresh)window.__permRefresh()});
+</script>
+</body>
+                                                                                                                    </html>
