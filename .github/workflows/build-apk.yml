@@ -1,0 +1,127 @@
+name: Build APK
+run-name: Build ${{ inputs.job_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Job id created by the web UI
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      JOB: ${{ inputs.job_id }}
+    steps:
+      - name: "Analysis: reading request"
+        uses: actions/checkout@v4
+
+      - name: "Analysis: validating"
+        run: |
+          set -e
+          test -f "jobs/$JOB/config.json"
+          test -f "jobs/$JOB/icon.png"
+          MODE=$(jq -r .mode "jobs/$JOB/config.json")
+          if [ "$MODE" = "web" ]; then
+            jq -r .url "jobs/$JOB/config.json" | grep -Eq '^https?://' || { echo "Invalid URL"; exit 1; }
+          else
+            test -f "jobs/$JOB/index.html"
+          fi
+
+      - name: "Analysis: preparing tools"
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: "Analysis: preparing Java"
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: "Building: creating app project"
+        run: |
+          set -e
+          CFG="$PWD/jobs/$JOB/config.json"
+          MODE=$(jq -r .mode "$CFG")
+          URL=$(jq -r .url "$CFG")
+          NAME=$(jq -r .name "$CFG" | tr -d '\n\r')
+          SUFFIX=$(echo "$JOB" | tr -cd 'a-z' )
+          APPID="com.appforge.app${SUFFIX:-x}$(date +%s | tail -c 5 | tr 0-9 a-j)"
+
+          mkdir -p build && cd build
+          npm init -y >/dev/null
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 >/dev/null
+          mkdir www
+          if [ "$MODE" = "html" ]; then
+            cp "../jobs/$JOB/index.html" www/index.html
+            URL=""
+          else
+            echo '<!doctype html><meta charset="utf-8"><title>loading</title>' > www/index.html
+          fi
+          jq -n --arg id "$APPID" --arg name "$NAME" --arg url "$URL" \
+            '{appId:$id,appName:$name,webDir:"www"} + (if $url != "" then {server:{url:$url,cleartext:false}} else {} end)' \
+            > capacitor.config.json
+          npx cap add android
+
+          # app icon
+          ICON="../jobs/$JOB/icon.png"
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do
+            cp "$ICON" "$d/ic_launcher.png"
+            cp "$ICON" "$d/ic_launcher_round.png"
+            cp "$ICON" "$d/ic_launcher_foreground.png"
+          done
+          npx cap sync android
+
+      - name: "Building: compiling"
+        working-directory: build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: "Signing: waiting for your approval"
+        run: |
+          # The web UI creates jobs/<id>/approved when you press "Yes, I'm sure".
+          for i in $(seq 1 120); do
+            git fetch -q origin "${{ github.ref_name }}"
+            if git cat-file -e "FETCH_HEAD:jobs/$JOB/approved" 2>/dev/null; then
+              echo "approved"; exit 0
+            fi
+            sleep 5
+          done
+          echo "No approval received within 10 minutes"; exit 1
+
+      - name: "Signing: signing APK"
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=$(find build/android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > ks.jks
+            PASS="$KS_PASS"; ALIAS="$KS_ALIAS"
+          else
+            PASS="appforge-$JOB"; ALIAS="appforge"
+            keytool -genkeypair -keystore ks.jks -storepass "$PASS" -keypass "$PASS" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AppForge"
+          fi
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks ks.jks --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "app-$JOB.apk" aligned.apk
+          "$BT/apksigner" verify "app-$JOB.apk"
+
+      - name: "Publishing: uploading APK"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "job-$JOB" "app-$JOB.apk" \
+            --title "App $JOB" --notes "Built by AppForge"
