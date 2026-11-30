@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AppForge</string>
+    <string name="guard_name">AppForge Guard</string>
+    <string name="guard_desc">Shows the lock screen for the apps you protect, and clears temporary cache when you ask.</string>
+    <string name="cancel">✕</string>
+</resources>
